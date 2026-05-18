@@ -1,51 +1,94 @@
-# Airflow-Data-Pipeline
+# 🌀 Airflow-Data-Pipeline — Dockerized Orchestration
 
-## Overview
-Dockerized data pipeline orchestrated by **Apache Airflow** processing daily retail
-sales through PostgreSQL source, PySpark transformations, and analytics loading.
+<p align="center">
+  <img src="https://img.shields.io/badge/Apache_Airflow-017CEE?style=for-the-badge&logo=apacheairflow&logoColor=white" alt="Airflow"/>
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/>
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
+  <img src="https://img.shields.io/badge/Apache_Spark-E25A1C?style=for-the-badge&logo=apachespark&logoColor=white" alt="Spark"/>
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
+</p>
 
-## Architecture
-![Architecture](architecture/architecture.png)
+## 🎯 Project Overview
 
-**DAG Flow:**
+Dockerized data pipeline orchestrated by **Apache Airflow** processing daily retail sales. Features **BranchPythonOperator** for conditional execution, **TaskGroups** for logical organization, **PySpark** transformations, and **idempotent** SQL upserts.
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TB
+    subgraph Docker ["🐳 Docker Compose"]
+        subgraph AF ["🌀 Apache Airflow"]
+            WS[Webserver\n:8080]
+            SC[Scheduler]
+        end
+        PG[(PostgreSQL 15\nSource + Analytics)]
+    end
+
+    subgraph DAG ["📋 Daily Sales DAG (06:00 UTC)"]
+        direction TB
+        CS{🔍 Check Source\nBranchOperator}
+        SK[⏭️ Skip Pipeline]
+        EX["📥 Extract to CSV"]
+        DQ["✅ Quality Check"]
+        SP["⚡ Spark Transform"]
+        LS["📊 Load Store Summary"]
+        LP["📦 Load Product Summary"]
+        NT["📧 Send Notification"]
+
+        CS -->|data exists| EX --> DQ --> SP
+        CS -->|no data| SK
+        SP --> LS & LP --> NT
+    end
+
+    SC --> DAG
+    PG <--> DAG
 ```
-[Check Source] --data exists--> [Extract CSV] --> [Quality Check] --> [Spark Transform] --> [Load Store Summary] --> [Notify]
-              |                                                                         --> [Load Product Summary] -^
-              +--no data------> [Skip Pipeline]
+
+## 🚀 Features
+
+- 🔀 **BranchPythonOperator** — skips pipeline on empty days (weekends, holidays)
+- 📦 **TaskGroups** — logical grouping for extract and load phases
+- ✅ **Data quality checks** — null detection, negative amounts, future dates
+- 🔄 **Idempotent** — `ON CONFLICT DO UPDATE` SQL + Spark overwrite mode
+- 📅 **Backfill** support via `{{ ds }}` Jinja templating
+- 🐳 **Fully dockerized** — Airflow + PostgreSQL in one `docker-compose up`
+- 🔔 **Alerting** — email on failure + completion notification task
+
+## 📂 Project Structure
+
+```
+Airflow-Data-Pipeline/
+├── 📁 dags/
+│   ├── daily_sales_pipeline.py       # Main DAG definition
+│   └── scripts/
+│       └── transform_sales.py        # PySpark aggregation script
+├── 📁 sql/
+│   ├── init_schema.sql               # DB tables + indexes
+│   ├── load_daily_summary.sql        # Upsert query ({{ ds }})
+│   └── seed_data.sql                 # Generated test data
+├── 📁 src/generators/
+│   └── sales_loader.py               # Data generator + SQL seeder
+├── 📁 tests/
+│   └── test_dag.py                   # DAG parsing + transform tests
+├── docker-compose.yml                # Airflow + PostgreSQL
+├── Makefile                          # Quick commands
+└── requirements.txt
 ```
 
-## Tech Stack
-| Component | Technology |
-|-----------|-----------|
-| Orchestration | Apache Airflow 2.8.1 |
-| Source DB | PostgreSQL 15 |
-| Processing | PySpark (local mode) |
-| Containerization | Docker, docker-compose |
-| Testing | pytest |
-| Language | Python, SQL |
+## 🚀 Quick Start
 
-## Key Features
-- **BranchPythonOperator** for conditional execution (skip on empty days)
-- **TaskGroups** for logical grouping (extract, load)
-- **Idempotent** runs via execution date + upsert SQL
-- **Data quality checks** before transformation (nulls, negatives, future dates)
-- **Backfill support** with `{{ ds }}` templating
-- **Docker healthchecks** on all services
-
-## Quick Start
 ```bash
-# Start services
+# Start everything
 docker-compose up -d
 
 # Initialize Airflow
 docker-compose up airflow-init
 
-# Seed database
+# Seed database with sample data
 make seed
 
 # Open Airflow UI
-open http://localhost:8080
-# Login: admin / admin
+open http://localhost:8080    # admin / admin
 
 # Run tests
 pytest tests/ -v
@@ -54,27 +97,9 @@ pytest tests/ -v
 docker-compose down
 ```
 
-## Project Structure
-```
-Airflow-Data-Pipeline/
-|-- dags/
-|   |-- daily_sales_pipeline.py     # Main DAG
-|   +-- scripts/
-|       +-- transform_sales.py      # PySpark transformation
-|-- sql/
-|   |-- init_schema.sql             # DB schema
-|   |-- load_daily_summary.sql      # Upsert query
-|   +-- seed_data.sql               # Generated sample data
-|-- src/generators/
-|   +-- sales_loader.py             # Data generator
-|-- tests/
-|   +-- test_dag.py                 # DAG + transform tests
-|-- config/
-|   +-- pipeline_config.yaml
-|-- docker-compose.yml
-|-- Makefile
-+-- requirements.txt
-```
+## 👨‍💻 Author
 
-## Author
-**Othmane Sadiki** - [LinkedIn](https://www.linkedin.com/in/sadiki-othmane/) - othmanesadiki6114@gmail.com
+**Othmane Sadiki** — Data Engineer
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/sadiki-othmane/)
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/othmanestd)
