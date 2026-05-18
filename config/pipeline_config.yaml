@@ -1,0 +1,32 @@
+pipeline:
+  name: Airflow-Data-Pipeline
+  version: "1.0"
+  description: "Orchestrated retail sales pipeline with Airflow"
+
+airflow:
+  dag_id: daily_sales_pipeline
+  schedule: "0 6 * * *"
+  owner: othmane
+  retries: 2
+  retry_delay_minutes: 5
+  max_active_runs: 1
+
+connections:
+  source_db:
+    type: postgres
+    host: postgres
+    port: 5432
+    database: airflow
+    login: airflow
+    password: airflow
+  analytics_db:
+    type: postgres
+    host: postgres
+    port: 5432
+    database: airflow
+    login: airflow
+    password: airflow
+
+spark:
+  master: "local[2]"
+  app_name: DailySalesTransform
